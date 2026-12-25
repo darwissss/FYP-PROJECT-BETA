@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kaki Kata — LG120 3D Pixel Sociolinguistic RPG</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@500;700;800&display=swap');
+
+    :root {
+      --bg: #0c0f17;
+      --panel: #161b29;
+      --card: #1f263a;
+      --accent: #fbbf24;
+      --blue: #3b82f6;
+      --green: #10b981;
+      --purple: #a855f7;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      user-select: none;
+    }
+
+    .px { font-family: 'Press Start 2P', monospace; }
+
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 860px;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .screen.active { display: flex; }
+
+    /* BUTTONS */
+    .btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.75rem;
+      background: var(--accent);
+      color: #0c0f17;
+      border: none;
+      padding: 13px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #b45309;
+      transition: transform 0.1s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b45309; }
+    .btn-secondary {
+      background: #273047;
+      color: #f8fafc;
+      box-shadow: 0 4px 0 #111622;
+    }
+    .btn-small {
+      font-size: 0.6rem;
+      padding: 8px 12px;
+    }
+
+    /* ================= 1. INTRO MENU SCREEN ================= */
+    .menu-card {
+      background: var(--panel);
+      border: 3px solid #2e3852;
+      border-radius: 16px;
+      padding: 36px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+    }
+
+    .badge-course {
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+    }
+
+    .menu-title {
+      font-size: 1.65rem;
+      color: var(--accent);
+      line-height: 1.4;
+      text-shadow: 3px 3px 0 #78350f;
+    }
+
+    .menu-sub {
+      max-width: 540px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 280px;
+      margin-top: 8px;
+    }
+
+    /* ================= 2. CHICKEN LOADING SCREEN ================= */
+    .loading-card {
+      background: var(--panel);
+      border: 3px solid #2e3852;
+      border-radius: 16px;
+      padding: 28px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    #chickenCanvas {
+      width: 100%;
+      max-width: 480px;
+      height: auto;
+      border-radius: 10px;
+      border: 3px solid #334155;
+      image-rendering: pixelated;
+    }
+
+    .load-bar-wrap {
+      width: 100%;
+      max-width: 480px;
+      height: 16px;
+      background: #0c0f17;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .load-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.1s linear;
+    }
+
+    /* ================= 3. MAIN 3D GAME SCREEN ================= */
+    .hud-top {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto;
+      gap: 8px;
+      background: var(--panel);
+      padding: 10px;
+      border-radius: 10px;
+      border: 2px solid #2b344d;
+      align-items: center;
+    }
+
+    .stat-box { display: flex; flex-direction: column; gap: 4px; }
+    .stat-head { display: flex; justify-content: space-between; font-size: 0.58rem; color: #cbd5e1; }
+    .track { height: 9px; background: #0c0f17; border-radius: 4px; overflow: hidden; border: 1px solid #334155; }
+    .fill { height: 100%; transition: width 0.3s ease; }
+
+    /* FORMALITY BAR (SOCIOLINGUISTIC LECTAL SCALE) */
+    .formality-panel {
+      background: var(--panel);
+      border: 2px solid #2b344d;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .formality-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.6rem;
+    }
+
+    .lect-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .formality-track {
+      position: relative;
+      height: 14px;
+      background: linear-gradient(90deg, #a855f7 0%, #f59e0b 50%, #3b82f6 100%);
+      border-radius: 7px;
+      border: 1px solid #475569;
+    }
+
+    .target-zone {
+      position: absolute;
+      top: -3px;
+      height: 18px;
+      background: rgba(16, 185, 129, 0.35);
+      border: 2px solid #10b981;
+      border-radius: 5px;
+      transition: left 0.3s, width 0.3s;
+    }
+
+    .formality-pin {
+      position: absolute;
+      top: -5px;
+      width: 10px;
+      height: 22px;
+      background: #ffffff;
+      border: 2px solid #000;
+      border-radius: 3px;
+      transform: translateX(-50%);
+      transition: left 0.3s ease;
+      box-shadow: 0 0 8px rgba(255,255,255,0.8);
+    }
+
+    /* 3D VIEWPORT */
+    .viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 8.2;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 3px solid #334155;
+      background: #1e293b;
+    }
+
+    #threeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .period-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(12, 15, 23, 0.88);
+      border: 2px solid var(--accent);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 0.6rem;
+      color: var(--accent);
+    }
+
+    .speech-box {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 92%;
+      max-width: 640px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid #f8fafc;
+      border-radius: 10px;
+      padding: 11px 15px;
+    }
+
+    .speaker-name { font-size: 0.64rem; color: #38bdf8; margin-bottom: 5px; }
+    .dialogue-text { font-size: 0.92rem; line-height: 1.38; color: #fff; }
+    .reaction-text { margin-top: 5px; font-size: 0.78rem; color: var(--accent); font-weight: 700; }
+
+    /* CARDS */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 650px) {
+      .cards-grid { grid-template-columns: 1fr; }
+      .hud-top { grid-template-columns: 1fr 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 2px solid #384366;
+      border-radius: 10px;
+      padding: 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      transition: transform 0.14s, border-color 0.14s;
+    }
+    .card:hover { transform: translateY(-4px); border-color: var(--accent); }
+
+    .c-top { display: flex; justify-content: space-between; align-items: center; }
+    .lect-badge {
+      font-size: 0.6rem;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .b-acrolect { background: #1d4ed8; color: #dbeafe; }
+    .b-mesolect { background: #b45309; color: #fef3c7; }
+    .b-basilect { background: #7e22ce; color: #f3e8ff; }
+
+    .shift-tag { font-size: 0.68rem; color: var(--muted); font-weight: 700; }
+    .c-quote { font-size: 0.88rem; font-weight: 700; color: #fff; line-height: 1.3; }
+    .c-note { font-size: 0.72rem; color: var(--muted); }
+
+    /* POPUP MODALS (BRIEF, HELP, SETTINGS, END) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-box {
+      background: var(--panel);
+      border: 3px solid var(--accent);
+      border-radius: 14px;
+      padding: 22px;
+      max-width: 480px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.7);
+    }
+
+    .modal-title {
+      font-size: 0.9rem;
+      color: var(--accent);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    .brief-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .brief-item {
+      background: #0f131f;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f131f;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= SCREEN 1: INTRO MENU ================= -->
+  <div id="menuScreen" class="screen active">
+    <div class="menu-card">
+      <div class="badge-course px">LG120 • SOCIOLINGUISTIC ROLEPLAY RPG</div>
+      <h1 class="menu-title px">KAKI KATA:<br>SCHOOL & OFFICE</h1>
+      <p class="menu-sub">
+        Master Malaysian English code-switching! Navigate daily conversations with teachers, friends, and bosses by picking the right dialogue cards to balance your <strong>Formality Bar</strong>.
+      </p>
+      <div class="menu-buttons">
+        <button class="btn" onclick="startChickenLoading()">▶ START GAME</button>
+        <button class="btn btn-secondary" onclick="openModal('settingsModal')">⚙ SETTINGS</button>
+        <button class="btn btn-secondary" onclick="openModal('helpModal')">❓ HELP & LINGUISTICS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SCREEN 2: CHICKEN LOADING PAGE ================= -->
+  <div id="loadingScreen" class="screen">
+    <div class="loading-card">
+      <h2 class="px" style="font-size: 0.85rem; color: var(--accent);">CROSSING TO SMK MUHIBBAH...</h2>
+      <canvas id="chickenCanvas" width="240" height="110"></canvas>
+      <div class="load-bar-wrap">
+        <div class="load-bar-fill" id="loadBarFill"></div>
+      </div>
+      <p id="loadTip" style="font-size: 0.82rem; color: var(--muted);">
+        Linguistic Tip: Malaysian English shifts between Basilect, Mesolect, and Acrolect!
+      </p>
+    </div>
+  </div>
+
+  <!-- ================= SCREEN 3: 3D PIXEL GAME ================= -->
+  <div id="gameScreen" class="screen">
+    <!-- TOP STATS -->
+    <div class="hud-top">
+      <div class="stat-box">
+        <div class="stat-head px"><span>📚 AUTHORITY</span><span id="teacherVal">50</span></div>
+        <div class="track"><div class="fill" id="teacherBar" style="width:50%; background:var(--blue);"></div></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-head px"><span>🤝 KAWAN</span><span id="friendVal">50</span></div>
+        <div class="track"><div class="fill" id="friendBar" style="width:50%; background:var(--green);"></div></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-head px"><span>😎 FACE</span><span id="faceVal">70</span></div>
+        <div class="track"><div class="fill" id="faceBar" style="width:70%; background:var(--accent);"></div></div>
+      </div>
+      <button class="btn btn-secondary btn-small" onclick="openModal('briefModal')">? BRIEF</button>
+    </div>
+
+    <!-- FORMALITY BAR -->
+    <div class="formality-panel">
+      <div class="formality-header px">
+        <span style="color:#cbd5e1;">FORMALITY BAR</span>
+        <span id="targetZoneLabel" style="color:var(--green);">TARGET: ACROLECT (65-100)</span>
+      </div>
+      <div class="lect-labels">
+        <span>🟣 Basilect (Pasar 0)</span>
+        <span>🟠 Mesolect (Casual 50)</span>
+        <span>🔵 Acrolect (Formal 100)</span>
+      </div>
+      <div class="formality-track">
+        <div class="target-zone" id="targetZone"></div>
+        <div class="formality-pin" id="formalityPin" style="left: 50%;"></div>
+      </div>
+    </div>
+
+    <!-- 3D PIXEL VIEWPORT -->
+    <div class="viewport">
+      <canvas id="threeCanvas"></canvas>
+      <div class="period-tag px" id="periodBanner">PERIOD 1: ENGLISH CLASS</div>
+      <div class="speech-box">
+        <div class="speaker-name px" id="speakerName">CIKGU SARAH</div>
+        <div class="dialogue-text" id="dialogueText">Loading dialogue...</div>
+        <div class="reaction-text" id="reactionText">Select a response card below!</div>
+      </div>
+    </div>
+
+    <!-- RESPONSE CARDS -->
+    <div class="cards-grid" id="cardsGrid"></div>
+  </div>
+
+  <!-- ================= POPUP: HOW TO PLAY BRIEF ================= -->
+  <div id="briefModal" class="modal-overlay">
+    <div class="modal-box">
+      <h2 class="modal-title px">📋 HOW TO PLAY BRIEFING</h2>
+      <div class="brief-list">
+        <div class="brief-item">
+          <strong>1. Read the Speaker:</strong> Teachers and bosses expect formal English, while friends at the <em>kantin</em> prefer casual Manglish.
+        </div>
+        <div class="brief-item">
+          <strong>2. Watch the Formality Bar:</strong> Every card shifts your speech level between <strong>Basilect</strong> (street), <strong>Mesolect</strong> (casual), and <strong>Acrolect</strong> (formal). Land inside the <strong>Green Target Zone</strong> for bonus points!
+        </div>
+        <div class="brief-item">
+          <strong>3. Protect Your Meters:</strong> Keep <strong>Authority</strong>, <strong>Kawan Bond</strong>, and <strong>Face (Muka)</strong> balanced to survive the school day.
+        </div>
+      </div>
+      <button class="btn" onclick="closeModal('briefModal')">GOT IT, START! ▶</button>
+    </div>
+  </div>
+
+  <!-- ================= POPUP: HELP & LINGUISTICS ================= -->
+  <div id="helpModal" class="modal-overlay">
+    <div class="modal-box">
+      <h2 class="modal-title px">❓ LG120 LINGUISTIC GUIDE</h2>
+      <div class="brief-list">
+        <div class="brief-item">
+          <strong>Acrolect (Formal):</strong> Standard Malaysian English used in classrooms, formal presentations, and official interviews.
+        </div>
+        <div class="brief-item">
+          <strong>Mesolect (Casual):</strong> Educated everyday Malaysian English featuring natural code-switching and light particles (<em>lah, ah</em>).
+        </div>
+        <div class="brief-item">
+          <strong>Basilect (Pasar):</strong> Colloquial street variety heavy in local loanwords (<em>kautim, tapau, wei, sia</em>)—great for bonding with peers, risky with authority!
+        </div>
+      </div>
+      <button class="btn" onclick="closeModal('helpModal')">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- ================= POPUP: SETTINGS ================= -->
+  <div id="settingsModal" class="modal-overlay">
+    <div class="modal-box">
+      <h2 class="modal-title px">⚙ GAME SETTINGS</h2>
+      <div class="setting-row">
+        <span>🔊 Retro Sound Effects</span>
+        <button class="btn btn-small" id="sfxToggleBtn" onclick="toggleSfx()">ON</button>
+      </div>
+      <div class="setting-row">
+        <span>⏱ Auto-Advance Delay</span>
+        <button class="btn btn-small" id="speedToggleBtn" onclick="toggleSpeed()">NORMAL (2.0s)</button>
+      </div>
+      <button class="btn" onclick="closeModal('settingsModal')">SAVE & BACK</button>
+    </div>
+  </div>
+
+  <!-- ================= POPUP: END OF DAY SUMMARY ================= -->
+  <div id="endModal" class="modal-overlay">
+    <div class="modal-box" style="text-align:center;">
+      <h2 class="modal-title px" id="endTitle">SCHOOL BELL RINGS!</h2>
+      <p id="endSummary" style="font-size:0.9rem; color:#cbd5e1; line-height:1.5;"></p>
+      <button class="btn" onclick="returnToMenu()">BACK TO MENU ↺</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // --- SETTINGS & RETRO WEB AUDIO ---
+    let sfxEnabled = true;
+    let advanceDelay = 2000;
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, duration = 0.08, type = "square") {
+      if (!sfxEnabled) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      document.getElementById("sfxToggleBtn").textContent = sfxEnabled ? "ON" : "OFF";
+      playTone(520);
+    }
+
+    function toggleSpeed() {
+      advanceDelay = advanceDelay === 2000 ? 1200 : 2000;
+      document.getElementById("speedToggleBtn").textContent = advanceDelay === 2000 ? "NORMAL (2.0s)" : "FAST (1.2s)";
+      playTone(440);
+    }
+
+    // --- SCREEN & MODAL NAVIGATION ---
+    function showScreen(id) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+    }
+
+    function openModal(id) {
+      playTone(600, 0.06);
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModal(id) {
+      playTone(400, 0.06);
+      document.getElementById(id).classList.remove("open");
+    }
+
+    // --- CUTE CHICKEN CROSSING THE ROAD LOADING ANIMATION ---
+    let chickenAnimId = null;
+
+    function startChickenLoading() {
+      playTone(523, 0.1);
+      showScreen("loadingScreen");
+
+      const cCanvas = document.getElementById("chickenCanvas");
+      const cCtx = cCanvas.getContext("2d");
+      let progress = 0;
+      let frame = 0;
+      let carX = -40;
+
+      function px(x, y, w, h, color) {
+        cCtx.fillStyle = color;
+        cCtx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+
+      function renderChickenScene() {
+        frame++;
+        progress += 1.1; // ~2.8 seconds total load
+        document.getElementById("loadBarFill").style.width = Math.min(100, progress) + "%";
+
+        // Sky / Grass top & bottom
+        px(0, 0, 240, 28, "#15803d");   // Top grass
+        px(0, 28, 240, 54, "#334155");  // Asphalt road
+        px(0, 82, 240, 28, "#15803d");  // Bottom grass
+
+        // Moving dashed road lines
+        for (let i = -20; i < 260; i += 28) {
+          px(i, 53, 14, 3, "#f8fafc");
+        }
+
+        // Cute Pixel Myvi-style Yellow Car passing in background lane
+        carX += 2.6;
+        if (carX > 260) carX = -50;
+        px(carX, 34, 28, 11, "#fbbf24");
+        px(carX + 5, 29, 16, 6, "#fef08a");
+        px(carX + 4, 44, 5, 4, "#0f172a");
+        px(carX + 19, 44, 5, 4, "#0f172a");
+
+        // Cute Pixel Chicken hopping from bottom grass (y=86) to top grass (y=10)
+        const chickenY = 86 - (progress / 100) * 74;
+        const hop = Math.abs(Math.sin(frame * 0.28)) * 5;
+        const cx = 114;
+        const cy = chickenY - hop;
+
+        // Shadow
+        px(cx + 2, chickenY + 12, 10, 3, "rgba(0,0,0,0.35)");
+        // Legs
+        px(cx + 4, cy + 11, 2, 4, "#f97316");
+        px(cx + 9, cy + 11, 2, 4, "#f97316");
+        // Fluffy White Body
+        px(cx, cy + 3, 14, 9, "#ffffff");
+        px(cx + 2, cy, 10, 5, "#ffffff");
+        // Wing
+        px(cx + 3, cy + 5, 6, 4, "#e2e8f0");
+        // Red Comb & Wattle
+        px(cx + 5, cy - 3, 4, 3, "#ef4444");
+        px(cx + 12, cy + 4, 2, 3, "#ef4444");
+        // Beak & Eye
+        px(cx + 13, cy + 2, 3, 2, "#f59e0b");
+        px(cx + 10, cy + 1, 2, 2, "#0f172a");
+
+        if (frame % 18 === 0) playTone(660 + (progress * 2), 0.04, "triangle");
+
+        if (progress < 100) {
+          chickenAnimId = requestAnimationFrame(renderChickenScene);
+        } else {
+          cancelAnimationFrame(chickenAnimId);
+          initGame();
+          showScreen("gameScreen");
+          openModal("briefModal"); // Show "How to Play" popup brief!
+        }
+      }
+
+      renderChickenScene();
+    }
+
+    // --- SCENARIO DATA WITH FORMALITY TARGET ZONES ---
+    const SCENARIOS = [
+      {
+        period: "PERIOD 1: 8:00 AM — ENGLISH CLASS",
+        speaker: "CIKGU SARAH (English Lecturer)",
+        npcType: "teacher",
+        targetLabel: "TARGET: ACROLECT (70 - 100)",
+        targetMin: 70,
+        targetMax: 100,
+        prompt: "\"Good morning! Can you explain why your group's presentation slides are not ready yet?\"",
+        cards: [
+          {
+            lect: "Acrolect",
+            badge: "b-acrolect",
+            shift: +28,
+            quote: "\"My apologies, Madam. We faced a technical issue and will submit it by 10 AM.\"",
+            note: "Formal & polite (+28 Formality)",
+            dAuth: +22, dKawan: 0, dFace: +8,
+            reaction: "Cikgu Sarah nods: 'Thank you for the clear and professional explanation.'"
+          },
+          {
+            lect: "Mesolect",
+            badge: "b-mesolect",
+            shift: +5,
+            quote: "\"Sorry Madam, yesterday my laptop got problem lah, later I pass up.\"",
+            note: "Casual Malaysian English (+5 Formality)",
+            dAuth: -8, dKawan: +10, dFace: -5,
+            reaction: "Cikgu Sarah sighs: 'Please drop the \"lah\" during formal presentations.'"
+          },
+          {
+            lect: "Basilect",
+            badge: "b-basilect",
+            shift: -28,
+            quote: "\"Alamak Madam, relax first can or not? On the way already!\"",
+            note: "Street Pasar slang (-28 Formality)",
+            dAuth: -24, dKawan: +18, dFace: -15,
+            reaction: "Classmates laugh, but Cikgu marks down your professionalism score!"
+          }
+        ]
+      },
+      {
+        period: "PERIOD 2: 10:15 AM — KANTIN RECESS",
+        speaker: "DANIAL (Classmate)",
+        npcType: "friend",
+        targetLabel: "TARGET: BASILECT/MESO (10 - 50)",
+        targetMin: 10,
+        targetMax: 50,
+        prompt: "\"Wei bro, nasi lemak queue super long sia! Should we just tapau karipap at Koperasi?\"",
+        cards: [
+          {
+            lect: "Mesolect",
+            badge: "b-mesolect",
+            shift: -15,
+            quote: "\"Can also! You go chup table first, I go buy two Milo Ais.\"",
+            note: "Natural peer Manglish (-15 Formality)",
+            dAuth: 0, dKawan: +25, dFace: +10,
+            reaction: "Danial gives the upward chin nod: 'Steady lah bro, solid!'"
+          },
+          {
+            lect: "Acrolect",
+            badge: "b-acrolect",
+            shift: +25,
+            quote: "\"I concur, Danial. Purchasing pastries from the cooperative is far more efficient.\"",
+            note: "Overly formal textbook tone (+25 Formality)",
+            dAuth: +5, dKawan: -18, dFace: -15,
+            reaction: "Danial blinks: 'Bro, why are you talking like a MUET speaking test?'"
+          },
+          {
+            lect: "Basilect",
+            badge: "b-basilect",
+            shift: -25,
+            quote: "\"No hal punya, kautim! Later I belanja you two pieces.\"",
+            note: "Full street camaraderie (-25 Formality)",
+            dAuth: 0, dKawan: +30, dFace: +15,
+            reaction: "Danial cheers: 'Wah, belanja! True kawan!' "
+          }
+        ]
+      },
+      {
+        period: "PERIOD 3: 2:30 PM — INTERNSHIP INTERVIEW",
+        speaker: "ENCIK HAFIZ (HR Manager)",
+        npcType: "boss",
+        targetLabel: "TARGET: ACROLECT (75 - 100)",
+        targetMin: 75,
+        targetMax: 100,
+        prompt: "\"Welcome! How do you handle tight deadlines when working in a diverse Malaysian team?\"",
+        cards: [
+          {
+            lect: "Acrolect",
+            badge: "b-acrolect",
+            shift: +30,
+            quote: "\"I prioritize clear milestones and adapt my communication style to each stakeholder.\"",
+            note: "Executive workplace register (+30 Formality)",
+            dAuth: +25, dKawan: +5, dFace: +12,
+            reaction: "Encik Hafiz smiles: 'Impressive! That adaptability is crucial here.'"
+          },
+          {
+            lect: "Mesolect",
+            badge: "b-mesolect",
+            shift: 0,
+            quote: "\"Usually I just discuss with my team so everything can kautim on time.\"",
+            note: "Slightly too informal for HR (0 Formality)",
+            dAuth: -5, dKawan: +10, dFace: -5,
+            reaction: "Encik Hafiz notes: 'Good teamwork, though avoid slang in client meetings.'"
+          },
+          {
+            lect: "Basilect",
+            badge: "b-basilect",
+            shift: -30,
+            quote: "\"Don't worry boss, confirm plus chop settle punya!\"",
+            note: "Way too casual for HR (-30 Formality)",
+            dAuth: -25, dKawan: +15, dFace: -20,
+            reaction: "Encik Hafiz raises an eyebrow: 'We need more formal assurance than that.'"
+          }
+        ]
+      }
+    ];
+
+    // --- GAME STATE ---
+    let step = 0;
+    let stats = { auth: 50, kawan: 50, face: 70 };
+    let formality = 50; // 0 = Basilect, 50 = Mesolect, 100 = Acrolect
+
+    // --- THREE.JS 3D PIXEL SCENE ---
+    const threeCanvas = document.getElementById("threeCanvas");
+    const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, antialias: false });
+    renderer.setSize(320, 165, false);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1e293b);
+
+    const camera = new THREE.PerspectiveCamera(45, 320 / 165, 0.1, 100);
+    camera.position.set(0, 2.3, 5.1);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.8);
+    dirLight.position.set(3, 6, 4);
+    scene.add(dirLight);
+
+    function makeBox(w, h, d, color, x, y, z) {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshLambertMaterial({ color })
+      );
+      mesh.position.set(x, y, z);
+      scene.add(mesh);
+      return mesh;
+    }
+
+    // Room Geometry
+    makeBox(10, 0.2, 8, 0x475569, 0, -0.1, 0);
+    const backWall = makeBox(10, 4.5, 0.2, 0xf1f5f9, 0, 2.1, -2.5);
+    const board = makeBox(4.2, 1.6, 0.1, 0x065f46, 0, 2.2, -2.35);
+    makeBox(4.4, 1.8, 0.08, 0x78350f, 0, 2.2, -2.38);
+    makeBox(1.4, 0.1, 0.9, 0xb45309, -1.8, 0.8, 0.6);
+    makeBox(1.4, 0.1, 0.9, 0xb45309, 1.8, 0.8, 0.6);
+
+    // Voxel NPC
+    const npcGroup = new THREE.Group();
+    const bodyMat = new THREE.MeshLambertMaterial({ color: 0x2563eb });
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 0.5), bodyMat);
+    torso.position.y = 1.1;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.75), new THREE.MeshLambertMaterial({ color: 0xfdba74 }));
+    head.position.y = 2.05;
+    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.3, 0.8), new THREE.MeshLambertMaterial({ color: 0x1c1917 }));
+    hair.position.y = 2.45;
+
+    const eyeGeo = new THREE.BoxGeometry(0.1, 0.12, 0.05);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const eyeL = new THREE.Mesh(eyeGeo, eyeMat); eyeL.position.set(-0.18, 2.05, 0.38);
+    const eyeR = new THREE.Mesh(eyeGeo, eyeMat); eyeR.position.set(0.18, 2.05, 0.38);
+
+    const legGeo = new THREE.BoxGeometry(0.3, 0.6, 0.35);
+    const legMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+    const legL = new THREE.Mesh(legGeo, legMat); legL.position.set(-0.22, 0.3, 0);
+    const legR = new THREE.Mesh(legGeo, legMat); legR.position.set(0.22, 0.3, 0);
+
+    npcGroup.add(torso, head, hair, eyeL, eyeR, legL, legR);
+    npcGroup.position.set(0, 0, -0.4);
+    scene.add(npcGroup);
+
+    let clock = 0, npcJump = 0, npcShake = 0, animStarted = false;
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      clock += 0.05;
+      camera.position.x = Math.sin(clock * 0.4) * 0.25;
+      camera.lookAt(0, 1.3, -0.4);
+
+      npcGroup.position.y = Math.abs(Math.sin(clock * 1.5)) * 0.05 + npcJump;
+      if (npcJump > 0) npcJump = Math.max(0, npcJump - 0.03);
+
+      if (npcShake > 0) {
+        npcGroup.rotation.y = Math.sin(clock * 16) * 0.25;
+        npcShake--;
+      } else {
+        npcGroup.rotation.y = Math.sin(clock * 0.8) * 0.12;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // --- GAMEPLAY FUNCTIONS ---
+    function initGame() {
+      step = 0;
+      stats = { auth: 50, kawan: 50, face: 70 };
+      formality = 50;
+      updateHUD();
+      loadScenario(0);
+      if (!animStarted) {
+        animStarted = true;
+        animate3D();
+      }
+    }
+
+    function loadScenario(idx) {
+      const sc = SCENARIOS[idx];
+      document.getElementById("periodBanner").textContent = sc.period;
+      document.getElementById("speakerName").textContent = sc.speaker;
+      document.getElementById("dialogueText").textContent = sc.prompt;
+      document.getElementById("reactionText").textContent = "Choose a card to shift your Formality Bar into the green zone!";
+
+      // Set Formality Target Zone
+      document.getElementById("targetZoneLabel").textContent = sc.targetLabel;
+      const tz = document.getElementById("targetZone");
+      tz.style.left = sc.targetMin + "%";
+      tz.style.width = (sc.targetMax - sc.targetMin) + "%";
+
+      // Change 3D Outfit & Room Accent
+      if (sc.npcType === "teacher") {
+        bodyMat.color.setHex(0x2563eb);
+        board.material.color.setHex(0x065f46);
+      } else if (sc.npcType === "friend") {
+        bodyMat.color.setHex(0xf8fafc);
+        board.material.color.setHex(0xb45309); // Canteen menu board color
+      } else {
+        bodyMat.color.setHex(0x0f172a); // Corporate suit
+        board.material.color.setHex(0x1e3a8a); // Office glass board
+      }
+
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = "";
+      sc.cards.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "card";
+        div.onclick = () => selectCard(c, sc);
+        div.innerHTML = `
+          <div class="c-top">
+            <span class="lect-badge ${c.badge}">${c.lect}</span>
+            <span class="shift-tag">${c.shift >= 0 ? "+" + c.shift : c.shift} Formality</span>
+          </div>
+          <div class="c-quote">${c.quote}</div>
+          <div class="c-note">${c.note}</div>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    function selectCard(card, sc) {
+      // Shift Formality Bar
+      formality = Math.max(0, Math.min(100, formality + card.shift));
+
+      // Check if player landed inside the NPC's Formality Target Zone
+      const inTarget = formality >= sc.targetMin && formality <= sc.targetMax;
+      const bonus = inTarget ? 10 : 0;
+
+      stats.auth = Math.max(0, Math.min(100, stats.auth + card.dAuth + (card.dAuth > 0 ? bonus : 0)));
+      stats.kawan = Math.max(0, Math.min(100, stats.kawan + card.dKawan + (card.dKawan > 0 ? bonus : 0)));
+      stats.face = Math.max(0, Math.min(100, stats.face + card.dFace + bonus));
+
+      updateHUD();
+
+      if (inTarget) {
+        npcJump = 0.45;
+        playTone(784, 0.12);
+        document.getElementById("reactionText").textContent = `🎯 PERFECT REGISTER! (+10 Bonus) — ${card.reaction}`;
+      } else {
+        npcShake = 20;
+        playTone(220, 0.15, "sawtooth");
+        document.getElementById("reactionText").textContent = `⚠️ Register Mismatch — ${card.reaction}`;
+      }
+
+      const grid = document.getElementById("cardsGrid");
+      grid.style.pointerEvents = "none";
+
+      setTimeout(() => {
+        grid.style.pointerEvents = "auto";
+        step++;
+        if (step < SCENARIOS.length) {
+          loadScenario(step);
+        } else {
+          finishGame();
+        }
+      }, advanceDelay);
+    }
+
+    function updateHUD() {
+      document.getElementById("teacherVal").textContent = stats.auth;
+      document.getElementById("teacherBar").style.width = stats.auth + "%";
+      document.getElementById("friendVal").textContent = stats.kawan;
+      document.getElementById("friendBar").style.width = stats.kawan + "%";
+      document.getElementById("faceVal").textContent = stats.face;
+      document.getElementById("faceBar").style.width = stats.face + "%";
+      document.getElementById("formalityPin").style.left = formality + "%";
+    }
+
+    function finishGame() {
+      const title = document.getElementById("endTitle");
+      const sum = document.getElementById("endSummary");
+
+      if (stats.auth >= 65 && stats.kawan >= 65) {
+        title.textContent = "🏆 LG120 CODE-SWITCHING PRO!";
+        sum.textContent = `Authority: ${stats.auth} | Kawan: ${stats.kawan} | Face: ${stats.face}. You seamlessly shifted between Acrolect, Mesolect, and Basilect!`;
+      } else if (stats.auth < 45) {
+        title.textContent = "📋 TOO MUCH PASAR SLANG!";
+        sum.textContent = `Authority dropped to ${stats.auth}. Remember to shift toward Acrolect in formal classrooms and interviews!`;
+      } else {
+        title.textContent = "📖 TEXTBOOK SPEAKER!";
+        sum.textContent = `Great formal English (${stats.auth}), but low Kawan rapport (${stats.kawan}). Don't be afraid to use Mesolect with friends!`;
+      }
+      openModal("endModal");
+    }
+
+    function returnToMenu() {
+      closeModal("endModal");
+      showScreen("menuScreen");
+    }
+  </script>
+</body>
+</html>
